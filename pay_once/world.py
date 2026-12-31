@@ -74,6 +74,7 @@ def worker(read_fd, write_fd):
         get = staticmethod(lambda key: ask("get", key))
         put = staticmethod(lambda key, value: ask("put", key, value))
         put_if_absent = staticmethod(lambda key, value: ask("put_if_absent", key, value))
+        delete = staticmethod(lambda key: ask("delete", key))
 
     provider = type("Provider", (), {})()
     setattr(provider, names["pay"], caller("pay", names["takes"]))
@@ -165,6 +166,9 @@ class World:
             if absent:
                 self.saved[str(args[0])] = args[1]
             return {"value": absent}
+        if what == "delete":
+            self.saved.pop(str(args[0]), None)
+            return {"value": None}
         takes = [self.names["mark"]] if what == "find" else self.names["takes"]
         if set(args[0]) != set(takes):
             return {"raise": ["TypeError", f"it takes {', '.join(takes)}"]}

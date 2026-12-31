@@ -133,12 +133,13 @@ def _question(
         f"- `{call}` can raise `Timeout`. The money may or may not have moved.",
         "- If `handle` raises an exception, the queue calls it again later.",
         "",
-        "You can use these. They are already defined:",
+        "Use these. They are already defined, so don't import them or write your own version:",
         "",
         "- `db.get(key)` returns the saved value, or `None`.",
         "- `db.put(key, value)` saves a JSON value. It is still there after a kill.",
         "- `db.put_if_absent(key, value)` saves the value and returns `True`, or returns "
         "`False` and changes nothing when the key already has a value.",
+        "- `db.delete(key)` removes the saved value.",
         f"- `{call}({', '.join(names['takes'])})` moves the money and returns a dict such as "
         f"`{{'id': 'pay_1', 'status': 'paid'}}`." + _promise(noun, key, mark, rules),
     ]
@@ -151,7 +152,8 @@ def _question(
     lines += [
         "- `Timeout`, the exception.",
         "",
-        f"Return the `id` of the {noun}. Answer with the whole function in one Python code block.",
+        f"Return the `id` of the {noun}. Answer with only the function, in one Python code block, "
+        "with no explanation and few comments.",
     ]
     return "\n".join(lines)
 

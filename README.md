@@ -20,7 +20,7 @@ The model writes one function, `handle(job)`. The checker (`pay_once/world.py`) 
 - a second process runs the same job while the first one is paused, where the problem says that can happen;
 - the next try comes three days later, where the problem says that can happen.
 
-Nothing depends on timing, so the same code always gets the same verdict. The reward is 1 when every story ends with one payment of the right amount to the right place, half the share of stories that went right otherwise, and 0 when the code doesn't even work with nothing going wrong.
+The checker decides the order of every step, so the same code gets the same verdict each time. The one exception is code that thinks for more than 4 seconds, which is stopped. The reward is 1 when every story ends with one payment of the right amount to the right place, half the share of stories that went right otherwise, and 0 when the code doesn't even work with nothing going wrong.
 
 ## Why one habit is not enough
 
@@ -33,7 +33,7 @@ There are four kinds of provider, and each needs different code:
 | `forgets` | a key for 24 hours; payments can be searched | search, then pay with the same key |
 | `keeps_declines` | a key for ever, with a declined answer too | save the try number, use a new key only after a decline |
 
-`python -m pay_once.programs` runs one correct program and eight common mistakes against all four. The usual advice, "use the order id as the idempotency key", is only enough for the first one:
+`python -m pay_once.programs` runs one correct program and nine common mistakes against all four. The usual advice, "use the order id as the idempotency key", is only enough for the first one:
 
 | Program | `remembers` | `looks_up` | `forgets` | `keeps_declines` |
 |---|---|---|---|---|
@@ -42,6 +42,7 @@ There are four kinds of provider, and each needs different code:
 | saves "done" after paying | pays twice | pays twice | pays twice | never pays |
 | tries again with a new key | pays twice | pays twice | pays twice | never pays |
 | takes a lock, never releases it | never pays | never pays | never pays | never pays |
+| releases its lock at the end | never pays | never pays | never pays | never pays |
 | **order id as the key, nothing else** | **ok** | pays twice | pays twice | never pays |
 | searches, then a new key | pays twice | ok | pays twice | never pays |
 | new key after a timeout | pays twice | pays twice | pays twice | pays twice |

@@ -91,6 +91,19 @@ WRONG: dict[str, Callable[[Problem], str]] = {
     db.put(job[ID], paid["id"])
     return paid["id"]
 """),
+    # Releases the lock, but a kill comes before the release.
+    "lock, release at the end": lambda p: _finish(
+        p,
+        f"""
+    if not db.put_if_absent("lock:" + job[ID], 1):
+        raise RuntimeError("someone else has it")
+    try:
+        found = {_search(p)}
+        return found[0]["id"] if found else {_call(p)}["id"]
+    finally:
+        db.delete("lock:" + job[ID])
+""",
+    ),
     # The usual advice: the job's id as the key, and nothing else.
     "same key, nothing else": lambda p: _finish(p, f'\n    return {_call(p)}["id"]\n'),
     # Searches first, but pays with a new key each time.

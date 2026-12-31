@@ -22,7 +22,7 @@ from transformers import AutoTokenizer
 from pay_once import common, tasks
 
 SHOWN = (
-    "reward", "works", "pays_once", "pays_twice", "gets_stuck", "stop/max_turn_tokens",
+    "reward", "works", "pays_once", "pays_twice", "gets_stuck", "truncated",
     "eval/reward", "eval/pays_once", "eval/pays_once_stderr", "eval/pays_twice",
 )  # fmt: skip
 

@@ -24,7 +24,7 @@ from transformers import AutoTokenizer
 
 from pay_once import common, tasks
 
-SHOWN = ("works", "pays_once", "pays_twice", "gets_stuck")
+SHOWN = ("works", "pays_once", "pays_twice", "gets_stuck", "truncated")
 
 
 async def main(args: argparse.Namespace) -> None:

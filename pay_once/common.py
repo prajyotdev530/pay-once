@@ -23,8 +23,8 @@ def add_flags(parser: argparse.ArgumentParser) -> None:
         help="where the model's code runs. local has no isolation: only use it on a machine you "
         "can throw away, such as Colab",
     )
-    parser.add_argument("--max-turn-tokens", type=int, default=2048, help="longest answer")
-    parser.add_argument("--max-episode-tokens", type=int, default=4096, help="question and answer")
+    parser.add_argument("--max-turn-tokens", type=int, default=4096, help="longest answer")
+    parser.add_argument("--max-episode-tokens", type=int, default=6144, help="question and answer")
 
 
 def where(args: argparse.Namespace) -> dict[str, Any]:
