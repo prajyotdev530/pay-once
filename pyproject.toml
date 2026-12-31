@@ -1,0 +1,27 @@
+[project]
+name = "pay-once"
+version = "0.1.0"
+description = "An RL recipe for Goaly's Looper: teach a small model to write payment code that pays exactly once"
+requires-python = ">=3.12"
+dependencies = ["goaly-looper-cookbook==0.1.0b3"]
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-asyncio"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["pay_once"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
