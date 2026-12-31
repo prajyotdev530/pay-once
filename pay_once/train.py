@@ -1,6 +1,10 @@
 """Trains a LoRA with RL to write payment code that pays exactly once.
 
     LOOPER_API_KEY=... python -m pay_once.train --steps 4
+    python -m pay_once.train --steps 100 --resume-from NAME
+
+A longer run saves its state every ``--save-every`` steps and prints the name,
+so a run that stops can go on from there.
 
 The steps are the cookbook's own: its RL loop, GRPO loss and LoRA settings.
 Only the problems (``tasks.py``) and the score (``verifier.py``) are new.
@@ -16,6 +20,7 @@ from looper_cookbook import train_rl
 from looper_cookbook.datasets.tasks import TaskDataset
 from looper_cookbook.message_formatters.models import message_formatter
 from looper_cookbook.recipes import RecipeHelp, show_progress, tied_groups
+from looper_cookbook.recipes.code_rl.train import resumed
 from looper_sdk import AdamW, Lora, SamplingParams, ServiceClient, TrainingConfig
 from transformers import AutoTokenizer
 
@@ -29,7 +34,9 @@ SHOWN = (
 
 def show(report: train_rl.StepReport) -> None:
     shown = [f"{name} {report.metrics[name]:.3f}" for name in SHOWN if name in report.metrics]
-    print(f"step {report.step}: {', '.join(shown)}{tied_groups(report.metrics)}")
+    print(f"step {report.step}: {', '.join(shown)}{tied_groups(report.metrics)}", flush=True)
+    if report.checkpoint is not None:
+        print(f"saved as {report.checkpoint.name}", flush=True)
 
 
 async def main(args: argparse.Namespace) -> list[train_rl.StepReport]:
@@ -52,7 +59,8 @@ async def main(args: argparse.Namespace) -> list[train_rl.StepReport]:
     )
     config = ServiceClient.Config(base_url=args.url, project=args.project, display_name="pay-once")
     async with await config.build() as service:
-        print("starting the run and its sampler, each can take minutes")
+        training = await resumed(service, training, args.resume_from, steps=args.steps)
+        print("starting the run and its sampler, each can take minutes", flush=True)
         training_client = await service.create_training_client(
             training, expected_steps=args.steps, timeout_s=20 * 60
         )
@@ -68,6 +76,8 @@ async def main(args: argparse.Namespace) -> list[train_rl.StepReport]:
             train_rl.Config(
                 params=SamplingParams(max_tokens=args.max_turn_tokens, temperature=1.0),
                 group_size=args.group_size,
+                eval_every=args.eval_every,
+                save_every=args.save_every,
             ),
             formatter=formatter,
             steps=args.steps,
@@ -90,6 +100,9 @@ def arguments() -> argparse.ArgumentParser:
     parser.add_argument("--concurrency", type=int, default=64)
     parser.add_argument("--learning-rate", type=float, default=4e-5)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--eval-every", type=int, help="steps between held-out checks")
+    parser.add_argument("--save-every", type=int, default=20, help="steps between saves")
+    parser.add_argument("--resume-from", help="a saved state's name")
     parser.add_argument("--checkpoint", help="the checkpoint's name; pay-once-... by default")
     return parser
 

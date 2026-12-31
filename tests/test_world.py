@@ -45,6 +45,13 @@ def test_a_timeout_after_a_decline_is_tested_too() -> None:
     assert bad == {"timeout on payment call 2, paid"}
 
 
+def test_ignoring_a_decline_is_a_mistake_in_code_that_otherwise_works() -> None:
+    """So answers to a problem with declines differ in score, and can train."""
+    code = programs.WRONG["same key, nothing else"](BY_PROVIDER["keeps_declines"])
+    found = verdicts(code, "keeps_declines")
+    assert found["plain"] == "ok" and found["declined once"] == "never paid"
+
+
 @pytest.mark.parametrize(
     "code",
     [

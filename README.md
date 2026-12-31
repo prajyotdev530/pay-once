@@ -2,7 +2,7 @@
 
 An RL recipe for [Goaly's Looper](https://looper.goaly.ai/wiki/introduction.html) that teaches a small open model to write payment code that pays **exactly once**, even when the process is killed halfway.
 
-**Status: the recipe and its checker are built and tested. No model has been trained with it yet, so there are no results here.**
+**Status: a 4-step trial has run from start to end. A longer run is next.**
 
 ## Why this problem
 
@@ -14,6 +14,7 @@ That makes it a good fit for RL: the score needs no judge model and no opinion. 
 
 The model writes one function, `handle(job)`. The checker (`pay_once/world.py`) runs it in a new process, with a small fake bank and database that live outside that process. It counts the function's requests, then runs the job again once per story:
 
+- the first payment is declined, where the provider does that;
 - the queue sends the job a second time;
 - the process is killed right after request 1, 2, 3, ...;
 - the payment call times out, and the money did or didn't move;

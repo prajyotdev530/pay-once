@@ -14,7 +14,9 @@ A **schedule** is one story of what goes wrong. The checker first runs the
 job with nothing going wrong and counts its requests, then makes the
 schedules from that count:
 
-- ``plain``: nothing goes wrong;
+- ``plain``: nothing goes wrong, and no payment is declined;
+- ``declined once``: the first payment is declined, where the provider does
+  that. Every story after this one has the decline too;
 - ``again``: the queue sends the job once more after it has finished;
 - ``killed after N``: the worker is killed right after request N took effect,
   so it never sees the answer;
@@ -147,11 +149,11 @@ class Worker:
 
 
 class World:
-    def __init__(self, config):
+    def __init__(self, config, plain=False):
         self.names, self.job, self.rules = config["names"], config["job"], config["rules"]
         self.saved, self.payments, self.known = {}, [], {}
         self.clock = self.requests = self.pays = 0
-        self.declines = 1 if self.rules["declines_once"] else 0
+        self.declines = 1 if self.rules["declines_once"] and not plain else 0
 
     def answer(self, request):
         """What the database or the bank says to one request."""
@@ -232,10 +234,10 @@ def run(world, one, fault=None):
         one.send({"raise": ["Timeout", "no answer from the provider"]} if cut else reply)
 
 
-def tell(config, code, fault=None, late=False, again=False):
+def tell(config, code, fault=None, late=False, again=False, plain=False):
     """One schedule, from an empty world to its end: the world, and what the
     runs that finished returned."""
-    world, answers = World(config), []
+    world, answers = World(config, plain), []
 
     def note(end):
         if end[0] == "returned":
@@ -283,10 +285,13 @@ def verdict(world, answers):
 def check(config, code):
     """Every schedule's verdict, as ``[name, verdict]`` pairs, in order. Code
     that fails with nothing going wrong gets no other schedule."""
-    world, answers = tell(config, code)
+    world, answers = tell(config, code, plain=True)
     results = [["plain", verdict(world, answers)]]
     if results[0][1] != "ok":
         return results
+    if config["rules"]["declines_once"]:
+        world, answers = tell(config, code)
+        results.append(["declined once", verdict(world, answers)])
     rules, deadline = config["rules"], time.monotonic() + ALL_SECONDS
     stories = [("again", None)]
     stories += [(f"killed after {n + 1}", ("kill", n)) for n in range(world.requests)]
